@@ -262,7 +262,7 @@ async function loadUsers(){
    const img=document.createElement("img");
    img.className="avatar";
    img.alt="Profile picture";
-   showPhoto(img,data.photoURL);
+   showPhoto(img,data.photoData || data.photoURL);
 
    const label=document.createElement("span");
    label.textContent=data.displayName||"Chatiz user";
