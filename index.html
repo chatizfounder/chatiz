@@ -1,135 +1,266 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chatiz</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f4f3ff;color:#222}
-header{background:#6845d9;color:white;padding:25px;text-align:center}
-header h1{font-size:32px;margin:0}
-.container{max-width:500px;margin:20px auto;padding:15px}
-.card{background:white;padding:20px;margin-bottom:18px;border-radius:15px;box-shadow:0 3px 12px #ddd}
-h2{color:#6845d9}
-input{width:100%;padding:14px;margin:9px 0;border:1px solid #ccc;border-radius:9px;font-size:16px}
-button{width:100%;padding:14px;background:#6845d9;color:white;border:0;border-radius:9px;font-size:16px;margin-top:10px}
-button.secondary{background:#333}
-.chat{padding:15px;border-bottom:1px solid #eee}
-#message{color:#6845d9;overflow-wrap:anywhere}
-footer{text-align:center;color:#888;padding:20px}
-.hidden{display:none}
+body{font-family:Arial,sans-serif;background:#f1f4f9;margin:0;color:#222}
+header{background:#2457d6;color:white;padding:18px;text-align:center}
+main{max-width:650px;margin:20px auto;padding:15px}
+.panel{background:white;padding:18px;border-radius:12px;margin-bottom:15px}
+input,button{box-sizing:border-box;width:100%;padding:12px;margin:6px 0;border-radius:7px;font-size:16px}
+input{border:1px solid #ccc}
+button{background:#2457d6;color:white;border:0;cursor:pointer}
+button.secondary{background:#555}
+.user{padding:12px;border-bottom:1px solid #ddd;cursor:pointer}
+.user:hover{background:#edf2ff}
+#messages{height:260px;overflow-y:auto;border:1px solid #ddd;padding:10px;border-radius:8px}
+.message{background:#edf2ff;padding:9px;margin:7px 0;border-radius:8px;overflow-wrap:anywhere}
+.mine{background:#d8f8df}
+.small{color:#666;font-size:13px}
+#chatArea{display:none}
 </style>
 </head>
 <body>
 <header>
-<h1>🌈 Chatiz</h1>
-<p>Connect. Chat. Share.</p>
+<h1>Chatiz</h1>
+<p>Connect. Chat. Belong.</p>
 </header>
 
-<div class="container">
-<div class="card">
+<main>
+<section class="panel" id="authArea">
 <h2>Welcome to Chatiz</h2>
-<p>Your social media platform. Connect with friends and family!</p>
-</div>
+<input id="name" placeholder="Your display name (for registration)">
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button id="registerBtn">Create account</button>
+<button id="loginBtn" class="secondary">Log in</button>
+<p id="status" class="small">Create an account or log in.</p>
+</section>
 
-<div class="card">
-<h2>Create your account or log in</h2>
-<input id="email" type="email" placeholder="Your email address">
-<input id="password" type="password" placeholder="Choose a password (at least 6 characters)">
+<section class="panel" id="homeArea" style="display:none">
+<h2 id="welcome"></h2>
+<p>Choose someone to chat with:</p>
+<div id="users">Loading users...</div>
+<button id="logoutBtn" class="secondary">Log out</button>
+</section>
 
-<button id="register">Create account</button>
-<button id="login" class="secondary">Log in</button>
-<button id="logout" class="secondary hidden">Log out</button>
-
-<p id="message">Join Chatiz today!</p>
-</div>
-
-<div class="card">
-<h2>Your Chats</h2>
-<div class="chat"><strong>Alex</strong><p>Welcome to Chatiz!</p></div>
-<div class="chat"><strong>Jordan</strong><p>Hey! How are you?</p></div>
-<div class="chat"><strong>Sarah</strong><p>Let's connect!</p></div>
-</div>
-</div>
-
-<footer>© 2026 Chatiz Social Platform</footer>
+<section class="panel" id="chatArea">
+<h2 id="chatTitle">Chat</h2>
+<div id="messages"></div>
+<input id="messageInput" placeholder="Write a message...">
+<button id="sendBtn">Send message</button>
+<button id="backBtn" class="secondary">Back to users</button>
+<p id="chatStatus" class="small"></p>
+</section>
+</main>
 
 <script type="module">
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
- getAuth,
- createUserWithEmailAndPassword,
- signInWithEmailAndPassword,
- signOut,
- onAuthStateChanged
+  getAuth, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getFirestore, collection, doc, setDoc, getDoc,
+  getDocs, addDoc, query, orderBy, onSnapshot,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
- apiKey: "AIzaSyBuaidLCcDDvu-FejbI_lqBRuTYzZDJs1c",
- authDomain: "chatiz-5481e.firebaseapp.com",
- projectId: "chatiz-5481e",
- storageBucket: "chatiz-5481e.firebasestorage.app",
- messagingSenderId: "38750143556",
- appId: "1:38750143556:web:3f2a0b85284b3aafb2e811"
+  apiKey: "AIzaSyBuaidLCcDDvu-FejbI_lqBRuTYzZDJs1c",
+  authDomain: "chatiz-5481e.firebaseapp.com",
+  projectId: "chatiz-5481e",
+  storageBucket: "chatiz-5481e.firebasestorage.app",
+  messagingSenderId: "38750143556",
+  appId: "1:38750143556:web:3f2a0b85284b3aafb2e811"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-const email = document.getElementById("email");
-const password = document.getElementById("password");
-const message = document.getElementById("message");
-const register = document.getElementById("register");
-const login = document.getElementById("login");
-const logout = document.getElementById("logout");
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let selectedUser = null;
+let stopMessages = null;
 
-register.onclick = async () => {
- try {
-  message.textContent = "Creating your account...";
-  await createUserWithEmailAndPassword(
-   auth, email.value.trim(), password.value
-  );
-  message.textContent = "Welcome to Chatiz! Your account is ready.";
- } catch(error) {
-  message.textContent = error.message;
- }
-};
+function showStatus(message) {
+  $("status").textContent = message;
+}
 
-login.onclick = async () => {
- try {
-  message.textContent = "Logging in...";
-  await signInWithEmailAndPassword(
-   auth, email.value.trim(), password.value
-  );
-  message.textContent = "Welcome back to Chatiz!";
- } catch(error) {
-  message.textContent = error.message;
- }
-};
+$("registerBtn").addEventListener("click", async () => {
+  const name = $("name").value.trim();
+  const email = $("email").value.trim();
+  const password = $("password").value;
 
-logout.onclick = async () => {
- try {
+  if (!name || !email || password.length < 6) {
+    showStatus("Enter your name, email and a password of at least 6 characters.");
+    return;
+  }
+
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    await setDoc(doc(db, "users", result.user.uid), {
+      displayName: name
+    });
+    showStatus("Account created!");
+  } catch (error) {
+    showStatus(error.message);
+  }
+});
+
+$("loginBtn").addEventListener("click", async () => {
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
+    showStatus("Logged in!");
+  } catch (error) {
+    showStatus(error.message);
+  }
+});
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+
+  if (!user) {
+    $("authArea").style.display = "block";
+    $("homeArea").style.display = "none";
+    $("chatArea").style.display = "none";
+    if (stopMessages) stopMessages();
+    return;
+  }
+
+  try {
+    const profileRef = doc(db, "users", user.uid);
+    const profile = await getDoc(profileRef);
+    let displayName = profile.exists()
+      ? profile.data().displayName
+      : (user.email || "Chatiz user").split("@")[0];
+
+    if (!profile.exists()) {
+      await setDoc(profileRef, { displayName });
+    }
+
+    $("welcome").textContent = "Welcome, " + displayName + "!";
+    $("authArea").style.display = "none";
+    $("homeArea").style.display = "block";
+    $("chatArea").style.display = "none";
+    await loadUsers();
+  } catch (error) {
+    showStatus(error.message);
+  }
+});
+
+async function loadUsers() {
+  $("users").textContent = "Loading users...";
+
+  try {
+    const snapshot = await getDocs(collection(db, "users"));
+    $("users").replaceChildren();
+
+    snapshot.forEach(item => {
+      if (item.id === currentUser.uid) return;
+
+      const div = document.createElement("div");
+      div.className = "user";
+      div.textContent = item.data().displayName || "Chatiz user";
+      div.addEventListener("click", () => openChat(item.id, div.textContent));
+      $("users").appendChild(div);
+    });
+
+    if (!$("users").hasChildNodes()) {
+      $("users").textContent = "No other users yet. Invite someone to join Chatiz!";
+    }
+  } catch (error) {
+    $("users").textContent = error.message;
+  }
+}
+
+async function openChat(otherUid, otherName) {
+  selectedUser = otherUid;
+  $("chatTitle").textContent = "Chat with " + otherName;
+  $("homeArea").style.display = "none";
+  $("chatArea").style.display = "block";
+  $("messages").replaceChildren();
+  $("chatStatus").textContent = "Opening chat...";
+
+  if (stopMessages) stopMessages();
+
+  try {
+    const members = [currentUser.uid, otherUid].sort();
+    const chatId = members.join("__");
+    const chatRef = doc(db, "chats", chatId);
+
+    await setDoc(chatRef, { members }, { merge: true });
+
+    const messagesQuery = query(
+      collection(db, "chats", chatId, "messages"),
+      orderBy("createdAt", "asc")
+    );
+
+    stopMessages = onSnapshot(messagesQuery, snapshot => {
+      $("messages").replaceChildren();
+
+      snapshot.forEach(item => {
+        const data = item.data();
+        const div = document.createElement("div");
+        div.className = "message" +
+          (data.senderId === currentUser.uid ? " mine" : "");
+        div.textContent =
+          (data.senderId === currentUser.uid ? "You: " : otherName + ": ") +
+          data.text;
+        $("messages").appendChild(div);
+      });
+
+      $("messages").scrollTop = $("messages").scrollHeight;
+      $("chatStatus").textContent = "";
+    }, error => {
+      $("chatStatus").textContent = error.message;
+    });
+  } catch (error) {
+    $("chatStatus").textContent = error.message;
+  }
+}
+
+$("sendBtn").addEventListener("click", async () => {
+  const text = $("messageInput").value.trim();
+  if (!text || !selectedUser || !currentUser) return;
+
+  try {
+    const members = [currentUser.uid, selectedUser].sort();
+    const chatId = members.join("__");
+
+    await addDoc(collection(db, "chats", chatId, "messages"), {
+      senderId: currentUser.uid,
+      text,
+      createdAt: serverTimestamp()
+    });
+
+    $("messageInput").value = "";
+  } catch (error) {
+    $("chatStatus").textContent = error.message;
+  }
+});
+
+$("messageInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") $("sendBtn").click();
+});
+
+$("backBtn").addEventListener("click", () => {
+  if (stopMessages) stopMessages();
+  $("chatArea").style.display = "none";
+  $("homeArea").style.display = "block";
+  selectedUser = null;
+});
+
+$("logoutBtn").addEventListener("click", async () => {
   await signOut(auth);
-  message.textContent = "You have logged out.";
- } catch(error) {
-  message.textContent = error.message;
- }
-};
-
-onAuthStateChanged(auth, user => {
- if(user) {
-  message.textContent = "Logged in as " + user.email;
-  register.classList.add("hidden");
-  login.classList.add("hidden");
-  logout.classList.remove("hidden");
- } else {
-  register.classList.remove("hidden");
-  login.classList.remove("hidden");
-  logout.classList.add("hidden");
- }
 });
 </script>
 </body>
