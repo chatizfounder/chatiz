@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chatiz</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f4f3ff;
+ color:#222;
+}
+header{
+ background:#6845d9;
+ color:white;
+ padding:22px;
+ text-align:center;
+}
+header h1{margin:0;font-size:30px}
+header p{margin:6px 0 0}
+.container{
+ max-width:500px;
+ margin:20px auto;
+ padding:15px;
+}
+.card{
+ background:white;
+ padding:20px;
+ margin-bottom:18px;
+ border-radius:15px;
+ box-shadow:0 3px 12px #ddd;
+}
+h2{color:#6845d9}
+input{
+ width:100%;
+ padding:14px;
+ margin:9px 0;
+ border:1px solid #ccc;
+ border-radius:9px;
+ font-size:16px;
+}
+button{
+ width:100%;
+ padding:14px;
+ background:#6845d9;
+ color:white;
+ border:0;
+ border-radius:9px;
+ font-size:16px;
+ margin-top:10px;
+}
+.chat{
+ padding:15px;
+ border-bottom:1px solid #eee;
+}
+.chat strong{color:#6845d9}
+#message{font-size:14px;color:#6845d9}
+.hidden{display:none}
+footer{
+ text-align:center;
+ color:#888;
+ padding:20px;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌈 Chatiz</h1>
+<p>Connect. Chat. Share.</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Welcome to Chatiz</h2>
+<p>Your social media platform.</p>
+</div>
+
+<div class="card">
+<h2>Join Chatiz</h2>
+<p>Register with your phone number.</p>
+
+<input id="phone" type="tel"
+placeholder="Phone number with country code">
+
+<div id="recaptcha-container"></div>
+
+<button id="sendCode">Send verification code</button>
+
+<input id="smsCode" class="hidden"
+placeholder="Enter SMS verification code">
+
+<button id="verifyCode" class="hidden">
+Verify number
+</button>
+
+<p id="message"></p>
+</div>
+
+<div class="card">
+<h2>Your Chats</h2>
+
+<div class="chat">
+<strong>Alex</strong>
+<p>Welcome to Chatiz!</p>
+</div>
+
+<div class="chat">
+<strong>Jordan</strong>
+<p>Hey! How are you?</p>
+</div>
+
+<div class="chat">
+<strong>Sarah</strong>
+<p>Let's connect!</p>
+</div>
+
+</div>
+</div>
+
+<footer>
+© 2026 Chatiz Social Platform
+</footer>
+
+<script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+ getAuth,
+ RecaptchaVerifier,
+ signInWithPhoneNumber
+}
+from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBuaidLCcDDvu-FejbI_lqBRuTYzZDJs1c",
+ authDomain: "chatiz-5481e.firebaseapp.com",
+ projectId: "chatiz-5481e",
+ storageBucket: "chatiz-5481e.firebasestorage.app",
+ messagingSenderId: "38750143556",
+ appId: "1:38750143556:web:3f2a0b85284b3aafb2e811"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+let confirmationResult;
+
+const phone = document.getElementById("phone");
+const smsCode = document.getElementById("smsCode");
+const message = document.getElementById("message");
+const sendButton = document.getElementById("sendCode");
+const verifyButton = document.getElementById("verifyCode");
+
+let recaptchaVerifier;
+
+sendButton.onclick = async () => {
+ try {
+  message.textContent = "Please wait...";
+
+  recaptchaVerifier = new RecaptchaVerifier(
+   auth,
+   "recaptcha-container",
+   {size:"normal"}
+  );
+
+  await recaptchaVerifier.render();
+
+  confirmationResult = await signInWithPhoneNumber(
+   auth,
+   phone.value.trim(),
+   recaptchaVerifier
+  );
+
+  message.textContent = "SMS code sent!";
+
+  smsCode.classList.remove("hidden");
+  verifyButton.classList.remove("hidden");
+
+ } catch(error) {
+  message.textContent = error.message;
+  if(recaptchaVerifier) {
+   recaptchaVerifier.clear();
+   recaptchaVerifier = null;
+  }
+ }
+};
+
+verifyButton.onclick = async () => {
+ try {
+  await confirmationResult.confirm(smsCode.value.trim());
+  message.textContent = "Welcome to Chatiz! Registration successful.";
+ } catch(error) {
+  message.textContent = error.message;
+ }
+};
+</script>
+
+</body>
+</html>
