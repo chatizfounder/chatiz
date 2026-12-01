@@ -13,9 +13,9 @@ main{max-width:650px;margin:20px auto;padding:15px}
 input,button{box-sizing:border-box;width:100%;padding:12px;margin:6px 0;border-radius:7px;font-size:16px}
 input{border:1px solid #ccc}
 button{background:#2457d6;color:white;border:0;cursor:pointer}
-button.secondary{background:#555}
-.user{padding:12px;border-bottom:1px solid #ddd;cursor:pointer}
-.user:hover{background:#edf2ff}
+.secondary{background:#555}
+.user{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #ddd;cursor:pointer}
+.avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;background:#ddd;flex-shrink:0}
 #messages{height:260px;overflow-y:auto;border:1px solid #ddd;padding:10px;border-radius:8px}
 .message{background:#edf2ff;padding:9px;margin:7px 0;border-radius:8px;overflow-wrap:anywhere}
 .mine{background:#d8f8df}
@@ -32,7 +32,7 @@ button.secondary{background:#555}
 <main>
 <section class="panel" id="authArea">
 <h2>Welcome to Chatiz</h2>
-<input id="name" placeholder="Your display name (for registration)">
+<input id="name" placeholder="Your display name">
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
 <button id="registerBtn">Create account</button>
@@ -42,7 +42,12 @@ button.secondary{background:#555}
 
 <section class="panel" id="homeArea" style="display:none">
 <h2 id="welcome"></h2>
-<p>Choose someone to chat with:</p>
+<h3>Your profile picture</h3>
+<img id="myPhoto" class="avatar" alt="Your profile picture">
+<input id="photoURL" type="url" placeholder="Paste your picture link (https://...)">
+<button id="savePhotoBtn">Save profile picture</button>
+<p class="small">Use a direct HTTPS link to an image.</p>
+<h3>Chatiz members</h3>
 <div id="users">Loading users...</div>
 <button id="logoutBtn" class="secondary">Log out</button>
 </section>
@@ -60,207 +65,241 @@ button.secondary{background:#555}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import {
-  getAuth, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, signOut, onAuthStateChanged
+ getAuth, createUserWithEmailAndPassword,
+ signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  getFirestore, collection, doc, setDoc, getDoc,
-  getDocs, addDoc, query, orderBy, onSnapshot,
-  serverTimestamp
+ getFirestore, collection, doc, setDoc, getDoc,
+ getDocs, addDoc, query, orderBy, onSnapshot,
+ serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBuaidLCcDDvu-FejbI_lqBRuTYzZDJs1c",
-  authDomain: "chatiz-5481e.firebaseapp.com",
-  projectId: "chatiz-5481e",
-  storageBucket: "chatiz-5481e.firebasestorage.app",
-  messagingSenderId: "38750143556",
-  appId: "1:38750143556:web:3f2a0b85284b3aafb2e811"
+ apiKey: "AIzaSyBuaidLCcDDvu-FejbI_lqBRuTYzZDJs1c",
+ authDomain: "chatiz-5481e.firebaseapp.com",
+ projectId: "chatiz-5481e",
+ storageBucket: "chatiz-5481e.firebasestorage.app",
+ messagingSenderId: "38750143556",
+ appId: "1:38750143556:web:3f2a0b85284b3aafb2e811"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-
 const $ = id => document.getElementById(id);
+
 let currentUser = null;
 let selectedUser = null;
 let stopMessages = null;
 
 function showStatus(message) {
-  $("status").textContent = message;
+ $("status").textContent = message;
+}
+
+function showPhoto(element, url) {
+ element.src = url || "https://placehold.co/100x100?text=User";
+ element.onerror = () => {
+  element.src = "https://placehold.co/100x100?text=User";
+ };
 }
 
 $("registerBtn").addEventListener("click", async () => {
-  const name = $("name").value.trim();
-  const email = $("email").value.trim();
-  const password = $("password").value;
+ const name = $("name").value.trim();
+ const email = $("email").value.trim();
+ const password = $("password").value;
 
-  if (!name || !email || password.length < 6) {
-    showStatus("Enter your name, email and a password of at least 6 characters.");
-    return;
-  }
+ if (!name || !email || password.length < 6) {
+  showStatus("Enter your name, email and a password of at least 6 characters.");
+  return;
+ }
 
-  try {
-    const result = await createUserWithEmailAndPassword(auth, email, password);
-    await setDoc(doc(db, "users", result.user.uid), {
-      displayName: name
-    });
-    showStatus("Account created!");
-  } catch (error) {
-    showStatus(error.message);
-  }
+ try {
+  const result = await createUserWithEmailAndPassword(auth,email,password);
+  await setDoc(doc(db,"users",result.user.uid),{displayName:name});
+  showStatus("Account created!");
+ } catch(error) {
+  showStatus(error.message);
+ }
 });
 
-$("loginBtn").addEventListener("click", async () => {
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      $("email").value.trim(),
-      $("password").value
-    );
-    showStatus("Logged in!");
-  } catch (error) {
-    showStatus(error.message);
-  }
+$("loginBtn").addEventListener("click",async()=>{
+ try {
+  await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);
+  showStatus("Logged in!");
+ } catch(error) {
+  showStatus(error.message);
+ }
 });
 
-onAuthStateChanged(auth, async user => {
-  currentUser = user;
+onAuthStateChanged(auth,async user=>{
+ currentUser=user;
 
-  if (!user) {
-    $("authArea").style.display = "block";
-    $("homeArea").style.display = "none";
-    $("chatArea").style.display = "none";
-    if (stopMessages) stopMessages();
-    return;
+ if(!user){
+  $("authArea").style.display="block";
+  $("homeArea").style.display="none";
+  $("chatArea").style.display="none";
+  if(stopMessages) stopMessages();
+  return;
+ }
+
+ try {
+  const profileRef=doc(db,"users",user.uid);
+  const profile=await getDoc(profileRef);
+  let data=profile.exists()?profile.data():{};
+  let displayName=data.displayName || (user.email||"Chatiz user").split("@")[0];
+
+  if(!profile.exists()){
+   await setDoc(profileRef,{displayName});
   }
 
-  try {
-    const profileRef = doc(db, "users", user.uid);
-    const profile = await getDoc(profileRef);
-    let displayName = profile.exists()
-      ? profile.data().displayName
-      : (user.email || "Chatiz user").split("@")[0];
+  $("welcome").textContent="Welcome, "+displayName+"!";
+  $("photoURL").value=data.photoURL||"";
+  showPhoto($("myPhoto"),data.photoURL);
 
-    if (!profile.exists()) {
-      await setDoc(profileRef, { displayName });
-    }
-
-    $("welcome").textContent = "Welcome, " + displayName + "!";
-    $("authArea").style.display = "none";
-    $("homeArea").style.display = "block";
-    $("chatArea").style.display = "none";
-    await loadUsers();
-  } catch (error) {
-    showStatus(error.message);
-  }
+  $("authArea").style.display="none";
+  $("homeArea").style.display="block";
+  $("chatArea").style.display="none";
+  await loadUsers();
+ } catch(error) {
+  showStatus(error.message);
+ }
 });
 
-async function loadUsers() {
-  $("users").textContent = "Loading users...";
+$("savePhotoBtn").addEventListener("click",async()=>{
+ const url=$("photoURL").value.trim();
 
-  try {
-    const snapshot = await getDocs(collection(db, "users"));
-    $("users").replaceChildren();
+ if(url && !url.startsWith("https://")){
+  $("status").textContent="Please use a picture link starting with https://";
+  return;
+ }
 
-    snapshot.forEach(item => {
-      if (item.id === currentUser.uid) return;
+ try {
+  const profileRef=doc(db,"users",currentUser.uid);
+  const profile=await getDoc(profileRef);
+  const displayName=profile.exists()
+   ? profile.data().displayName
+   : (currentUser.email||"Chatiz user").split("@")[0];
 
-      const div = document.createElement("div");
-      div.className = "user";
-      div.textContent = item.data().displayName || "Chatiz user";
-      div.addEventListener("click", () => openChat(item.id, div.textContent));
-      $("users").appendChild(div);
-    });
+  await setDoc(profileRef,{displayName,photoURL:url},{merge:true});
+  showPhoto($("myPhoto"),url);
+  $("status").textContent="Profile picture saved!";
+  await loadUsers();
+ } catch(error) {
+  $("status").textContent=error.message;
+ }
+});
 
-    if (!$("users").hasChildNodes()) {
-      $("users").textContent = "No other users yet. Invite someone to join Chatiz!";
-    }
-  } catch (error) {
-    $("users").textContent = error.message;
+async function loadUsers(){
+ $("users").textContent="Loading users...";
+
+ try {
+  const snapshot=await getDocs(collection(db,"users"));
+  $("users").replaceChildren();
+
+  snapshot.forEach(item=>{
+   if(item.id===currentUser.uid)return;
+
+   const data=item.data();
+   const div=document.createElement("div");
+   div.className="user";
+
+   const img=document.createElement("img");
+   img.className="avatar";
+   img.alt="Profile picture";
+   showPhoto(img,data.photoURL);
+
+   const label=document.createElement("span");
+   label.textContent=data.displayName||"Chatiz user";
+
+   div.append(img,label);
+   div.addEventListener("click",()=>openChat(item.id,label.textContent));
+   $("users").appendChild(div);
+  });
+
+  if(!$("users").hasChildNodes()){
+   $("users").textContent="No other users yet. Invite someone to join Chatiz!";
   }
+ } catch(error) {
+  $("users").textContent=error.message;
+ }
 }
 
-async function openChat(otherUid, otherName) {
-  selectedUser = otherUid;
-  $("chatTitle").textContent = "Chat with " + otherName;
-  $("homeArea").style.display = "none";
-  $("chatArea").style.display = "block";
-  $("messages").replaceChildren();
-  $("chatStatus").textContent = "Opening chat...";
+async function openChat(otherUid,otherName){
+ selectedUser=otherUid;
+ $("chatTitle").textContent="Chat with "+otherName;
+ $("homeArea").style.display="none";
+ $("chatArea").style.display="block";
+ $("messages").replaceChildren();
+ $("chatStatus").textContent="Opening chat...";
 
-  if (stopMessages) stopMessages();
+ if(stopMessages)stopMessages();
 
-  try {
-    const members = [currentUser.uid, otherUid].sort();
-    const chatId = members.join("__");
-    const chatRef = doc(db, "chats", chatId);
+ try {
+  const members=[currentUser.uid,otherUid].sort();
+  const chatId=members.join("__");
+  const chatRef=doc(db,"chats",chatId);
 
-    await setDoc(chatRef, { members }, { merge: true });
+  await setDoc(chatRef,{members},{merge:true});
 
-    const messagesQuery = query(
-      collection(db, "chats", chatId, "messages"),
-      orderBy("createdAt", "asc")
-    );
+  const messagesQuery=query(
+   collection(db,"chats",chatId,"messages"),
+   orderBy("createdAt","asc")
+  );
 
-    stopMessages = onSnapshot(messagesQuery, snapshot => {
-      $("messages").replaceChildren();
+  stopMessages=onSnapshot(messagesQuery,snapshot=>{
+   $("messages").replaceChildren();
 
-      snapshot.forEach(item => {
-        const data = item.data();
-        const div = document.createElement("div");
-        div.className = "message" +
-          (data.senderId === currentUser.uid ? " mine" : "");
-        div.textContent =
-          (data.senderId === currentUser.uid ? "You: " : otherName + ": ") +
-          data.text;
-        $("messages").appendChild(div);
-      });
+   snapshot.forEach(item=>{
+    const data=item.data();
+    const div=document.createElement("div");
+    div.className="message"+(data.senderId===currentUser.uid?" mine":"");
+    div.textContent=(data.senderId===currentUser.uid?"You: ":otherName+": ")+data.text;
+    $("messages").appendChild(div);
+   });
 
-      $("messages").scrollTop = $("messages").scrollHeight;
-      $("chatStatus").textContent = "";
-    }, error => {
-      $("chatStatus").textContent = error.message;
-    });
-  } catch (error) {
-    $("chatStatus").textContent = error.message;
-  }
+   $("messages").scrollTop=$("messages").scrollHeight;
+   $("chatStatus").textContent="";
+  },error=>{
+   $("chatStatus").textContent=error.message;
+  });
+ } catch(error) {
+  $("chatStatus").textContent=error.message;
+ }
 }
 
-$("sendBtn").addEventListener("click", async () => {
-  const text = $("messageInput").value.trim();
-  if (!text || !selectedUser || !currentUser) return;
+$("sendBtn").addEventListener("click",async()=>{
+ const text=$("messageInput").value.trim();
+ if(!text||!selectedUser||!currentUser)return;
 
-  try {
-    const members = [currentUser.uid, selectedUser].sort();
-    const chatId = members.join("__");
+ try {
+  const members=[currentUser.uid,selectedUser].sort();
+  const chatId=members.join("__");
 
-    await addDoc(collection(db, "chats", chatId, "messages"), {
-      senderId: currentUser.uid,
-      text,
-      createdAt: serverTimestamp()
-    });
+  await addDoc(collection(db,"chats",chatId,"messages"),{
+   senderId:currentUser.uid,
+   text,
+   createdAt:serverTimestamp()
+  });
 
-    $("messageInput").value = "";
-  } catch (error) {
-    $("chatStatus").textContent = error.message;
-  }
+  $("messageInput").value="";
+ } catch(error) {
+  $("chatStatus").textContent=error.message;
+ }
 });
 
-$("messageInput").addEventListener("keydown", event => {
-  if (event.key === "Enter") $("sendBtn").click();
+$("messageInput").addEventListener("keydown",event=>{
+ if(event.key==="Enter")$("sendBtn").click();
 });
 
-$("backBtn").addEventListener("click", () => {
-  if (stopMessages) stopMessages();
-  $("chatArea").style.display = "none";
-  $("homeArea").style.display = "block";
-  selectedUser = null;
+$("backBtn").addEventListener("click",()=>{
+ if(stopMessages)stopMessages();
+ $("chatArea").style.display="none";
+ $("homeArea").style.display="block";
+ selectedUser=null;
 });
 
-$("logoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
+$("logoutBtn").addEventListener("click",async()=>{
+ await signOut(auth);
 });
 </script>
 </body>
