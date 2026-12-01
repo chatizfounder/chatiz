@@ -189,7 +189,63 @@ $("savePhotoBtn").addEventListener("click",async()=>{
   $("status").textContent=error.message;
  }
 });
+$("uploadPhotoBtn").addEventListener("click", async () => {
+ const file = $("galleryPhoto").files[0];
 
+ if (!file) {
+  $("status").textContent = "Please choose a photo first.";
+  return;
+ }
+
+ if (!file.type.startsWith("image/")) {
+  $("status").textContent = "Please choose an image.";
+  return;
+ }
+
+ $("status").textContent = "Preparing your photo...";
+
+ const image = new Image();
+ const url = URL.createObjectURL(file);
+
+ image.onload = async () => {
+  try {
+   const canvas = document.createElement("canvas");
+   canvas.width = 256;
+   canvas.height = 256;
+
+   const context = canvas.getContext("2d");
+   context.drawImage(image, 0, 0, 256, 256);
+
+   const photoData = canvas.toDataURL("image/jpeg", 0.65);
+
+   const profileRef = doc(db, "users", currentUser.uid);
+   const profile = await getDoc(profileRef);
+   const displayName = profile.exists()
+    ? profile.data().displayName
+    : "Chatiz user";
+
+   await setDoc(profileRef, {
+    displayName,
+    photoData
+   }, { merge: true });
+
+   showPhoto($("myPhoto"), photoData);
+   $("status").textContent = "Your Gallery photo is saved!";
+   await loadUsers();
+  } catch (error) {
+   $("status").textContent = error.message;
+  }
+
+  URL.revokeObjectURL(url);
+ };
+
+ image.onerror = () => {
+  $("status").textContent = "Could not open that photo.";
+  URL.revokeObjectURL(url);
+ };
+
+ image.src = url;
+});
 async function loadUsers(){
  $("users").textContent="Loading users...";
 
