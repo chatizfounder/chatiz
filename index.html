@@ -155,8 +155,7 @@ onAuthStateChanged(auth,async user=>{
 
   $("welcome").textContent="Welcome, "+displayName+"!";
   $("photoURL").value=data.photoURL||"";
-  showPhoto($("myPhoto"),data.photoURL);
-
+  showPhoto($("myPhoto"),data.photoData || data.photoURL);
   $("authArea").style.display="none";
   $("homeArea").style.display="block";
   $("chatArea").style.display="none";
