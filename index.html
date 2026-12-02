@@ -188,7 +188,9 @@ $("savePhotoBtn").addEventListener("click",async()=>{
   $("status").textContent=error.message;
  }
 });
-$("uploadPhotoBtn").addEventListener("click", async () => {
+$("uploadPhotoBtn").addEventListener("click", () => {
+  $("galleryPhoto").click();
+});$("uploadPhotoBtn").addEventListener("click", async () => {
  const file = $("galleryPhoto").files[0];
 
  if (!file) {
