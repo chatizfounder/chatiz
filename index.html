@@ -190,7 +190,7 @@ $("savePhotoBtn").addEventListener("click",async()=>{
 });
 $("uploadPhotoBtn").addEventListener("click", () => {
   $("galleryPhoto").click();
-});$("uploadPhotoBtn").addEventListener("click", async () => {
+});$("galleryPhoto").addEventListener("change", async () => {
  const file = $("galleryPhoto").files[0];
 
  if (!file) {
